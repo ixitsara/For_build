@@ -1,0 +1,38 @@
+manifest:
+  remotes:
+    - name: zmkfirmware
+      url-base: https://github.com/zmkfirmware
+    - name: badjeff
+      url-base: https://github.com/badjeff
+    - name: nrfconnect
+      url-base: https://github.com/nrfconnect
+
+  projects:
+    # Pinned to the exact commits this firmware was built and checked against
+    # (ZMK main, Zephyr 4.1). Change to "main" deliberately when you want updates.
+    - name: zmk
+      remote: zmkfirmware
+      revision: 4dd95d7840eb3d5a3f59bb29fbf1ab054715ef85
+      import: app/west.yml
+    # Provides the PAW3395 devicetree binding + PixArt library.
+    # The driver code itself is the local one in src/paw3395_ll.c.
+    - name: zmk-paw3395-driver
+      remote: badjeff
+      revision: bffa61761dc1fb87d8bc04133c55a10bc899a359
+
+    # 2.4 GHz ESB split transport (mouse <-> dongle) is no longer fetched here:
+    # it is vendored with fixes in modules/split_esb (from
+    # badjeff/zmk-feature-split-esb @314c7cbaf4a74e1add1d6ffc8249de3e29965b8c).
+    # Nordic ESB + MPSL come from nRF Connect SDK (ZMK-patched fork) and nrfxlib
+    - name: sdk-nrf
+      remote: badjeff
+      revision: 9b3d2623fdcd9c0fd0284f860beea924568c9826   # v3.1-branch+zmk-fixes
+      path: nrf
+    - name: nrfxlib
+      remote: nrfconnect
+      repo-path: sdk-nrfxlib
+      revision: dfadf17305d8f000eda9aa74a5b9ff1c5647a23e   # v3.1-branch
+      path: nrfxlib
+
+  self:
+    path: config

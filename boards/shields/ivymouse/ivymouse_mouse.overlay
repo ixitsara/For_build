@@ -1,0 +1,15 @@
+/* Wireless mouse: reads sensor/buttons/wheel and sends them over ESB. */
+#include "ivymouse.dtsi"
+#include "ivymouse_hw.dtsi"
+#include "ivymouse_esb.dtsi"
+
+&sensor_split {
+    device = <&paw3395>;
+    /* Fix orientation here, before the radio */
+    /* Pack X+Y into one radio event (needs a dongle built with unpack) */
+    input-processors = <&zip_xy_transform (INPUT_TRANSFORM_Y_INVERT)>, <&ivymouse_xy_pack>;
+};
+
+&wheel_split {
+    device = <&wheel>;
+};

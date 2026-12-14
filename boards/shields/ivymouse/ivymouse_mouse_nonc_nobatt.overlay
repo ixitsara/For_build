@@ -1,0 +1,7 @@
+/*
+ * Wireless mouse, NO/NC clicks, no battery measurement.
+ * Same wiring, sensor, wheel, radio and keymap as ivymouse_mouse_nonc
+ * (left/right NC on pads 015 / 019). Works with ivymouse_dongle and
+ * ivymouse_dongle_noled; the dongle LED gets no battery level to show.
+ */
+#include "ivymouse_mouse_nonc.overlay"

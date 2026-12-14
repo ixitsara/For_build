@@ -1,0 +1,11 @@
+/*
+ * GAMING + LED for the nRF52840 Dongle (PCA10059): ivymouse_dongle_sum_gaming
+ * with the mouse battery shown on the dongle's own RGB LED (LD2), dimmed by
+ * the PWM hardware (CONFIG_IVYMOUSE_BATT_LED_BRIGHTNESS). Nothing to wire.
+ * Uses the board's red_pwm_led / green_pwm_led / blue_pwm_led (P0.08,
+ * P1.09, P0.12 on pwm0).
+ *
+ *   >= 50 % green   20..49 % yellow   < 20 % red blink
+ *   charging blue   mouse gone: off
+ */
+#include "ivymouse_dongle_noled.overlay"

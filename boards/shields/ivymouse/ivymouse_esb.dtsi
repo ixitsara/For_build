@@ -1,0 +1,13 @@
+/*
+ * ESB (2.4 GHz, non-Bluetooth) link address. Mouse and dongle MUST match.
+ * Randomly generated for this project so other ESB devices nearby
+ * (e.g. other ZMK ESB builds using sample addresses) don't collide.
+ */
+/ {
+    esb_split {
+        compatible = "zmk,esb-split";
+        base-addr-0 = <0xBC 0x09 0x19 0x35>;
+        base-addr-1 = <0xB1 0xAB 0xE8 0x3C>;
+        addr-prefix = <0x9F 0x5A 0xA2 0x66 0x1F 0xD2 0x3D 0x7E>;
+    };
+};

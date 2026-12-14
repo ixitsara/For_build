@@ -1,0 +1,14 @@
+/* Wired USB mouse, no radio. Everything runs on one XIAO. */
+#include "ivymouse.dtsi"
+#include "ivymouse_hw.dtsi"
+
+&sensor_listener {
+    status = "okay";
+    device = <&paw3395>;
+    input-processors = <&zip_xy_transform (INPUT_TRANSFORM_Y_INVERT)>;
+};
+
+&wheel_listener {
+    status = "okay";
+    device = <&wheel>;
+};

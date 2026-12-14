@@ -1,0 +1,3 @@
+/* DEBUG dongle for the nRF52840 Dongle (PCA10059): ivymouse_dongle_debug_sum
+ * + the mouse battery on LD2 (dimmed by PWM), to check log and LED together. */
+#include "ivymouse_dongle_debug_sum.overlay"

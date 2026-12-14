@@ -1,0 +1,384 @@
+# Local low-latency PAW3395 driver (uses the PixArt blob from badjeff/zmk-paw3395-driver)
+
+menuconfig PAW3395_LL
+	bool "Low-latency PAW3395 driver"
+	default y
+	depends on DT_HAS_PIXART_PAW3395_ENABLED
+	depends on INPUT
+	depends on !PAW3395
+	select SPI
+	help
+	  Replacement for badjeff's PAW3395 wrapper tuned for wired 1000 Hz.
+	  Leave CONFIG_PAW3395 unset so only one driver binds to the sensor.
+
+if PAW3395_LL
+
+config PAW3395_LL_REPORT_INTERVAL_US
+	int "Minimum time between two motion reports (us)"
+	default 1000
+	help
+	  Pace sensor reads to the HID poll interval. The sensor accumulates
+	  motion internally, so pacing never loses counts; it only prevents
+	  ZMK's input queue from building a backlog (lag) or overflowing
+	  (lost movement). 1000 = USB 1 kHz. 0 = report on every motion IRQ.
+
+config PAW3395_LL_WORKQUEUE_PRIORITY
+	int "Sensor work queue thread priority"
+	default -2
+	help
+	  Negative = cooperative. -2 runs ahead of the system work queue (-1).
+
+config PAW3395_LL_WORKQUEUE_STACK_SIZE
+	int "Sensor work queue stack size"
+	default 1024
+
+config PAW3395_LL_INIT_PRIORITY
+	int "Init priority"
+	default INPUT_INIT_PRIORITY
+
+config PAW3395_LL_INIT_POWER_UP_EXTRA_DELAY_MS
+	int "Extra delay before sensor power-up sequence (ms)"
+	default 0
+
+choice PAW3395_LL_OP_MODE
+	prompt "Sensor operating mode"
+	default PAW3395_LL_OP_MODE_HIGH_PERFORMANCE
+
+config PAW3395_LL_OP_MODE_HIGH_PERFORMANCE
+	bool "High performance"
+
+config PAW3395_LL_OP_MODE_CORDED_GAMING
+	bool "Corded gaming (wired, max frame rate)"
+
+config PAW3395_LL_OP_MODE_OFFICE
+	bool "Office"
+
+config PAW3395_LL_OP_MODE_LOW_POWER
+	bool "Low power"
+
+endchoice
+
+config PAW3395_LL_STATUS_LED
+	bool "Show sensor start-up status on the board RGB LED (debug)"
+	help
+	  Blue while starting, red when the sensor does not answer (power,
+	  RESET or SPI wiring), green once it runs. Uses the led0/led1/led2
+	  aliases of the board (the on-board RGB LED on XIAO / Super52840).
+
+config PAW3395_LL_FAST_BURST
+	bool "Read motion with busy-waits instead of the library's sleeps"
+	default y
+	help
+	  Does the Motion_Burst read in this driver, with the same SPI steps as
+	  the PixArt library but busy-waiting the 1-2 us gaps. The library sleeps
+	  through them, which rounds each gap up to kernel ticks and makes a
+	  read take several hundred microseconds, capping the report rate well
+	  below 1000 Hz. Turn off to go back to the library's own read.
+
+config PAW3395_LL_SENSOR_STATS
+	bool "Collect sensor numbers for the link debug log"
+	help
+	  Reads the full 12-byte motion burst (adds a few us per read) and
+	  counts reads, read time, read spacing, surface quality (SQUAL) and
+	  lift. The mouse sends them to the dongle once a second; a debug
+	  dongle prints them as "mouse sensor:" lines.
+
+config PAW3395_LL_RATE_LOG
+	bool "Log motion reports per second (debug)"
+	help
+	  Prints once a second, while the mouse moves, how many motion
+	  reports the driver sent, so the firmware side of the polling rate
+	  can be measured without a PC tool.
+
+module = PAW3395_LL
+module-str = PAW3395 low-latency
+source "subsys/logging/Kconfig.template.log_config"
+
+endif # PAW3395_LL
+
+# ---------------------------------------------------------------------------
+# Flash without the reset button
+
+config IVYMOUSE_FLASH_COMBO
+	bool "Mouse: hold left+right+back+forward to restart into the UF2 bootloader"
+	default y
+	depends on !ZMK_SPLIT_ROLE_CENTRAL
+	help
+	  Hold left + right + back + forward together for
+	  IVYMOUSE_FLASH_COMBO_HOLD_MS: the mouse restarts as the UF2 drive.
+	  Clicks are never delayed by this (not a ZMK combo).
+
+config IVYMOUSE_FLASH_COMBO_HOLD_MS
+	int "How long to hold the flash combo (ms)"
+	default 5000
+	depends on IVYMOUSE_FLASH_COMBO
+
+# ---------------------------------------------------------------------------
+# Battery notification (mouse -> dongle -> RGB LED)
+
+config IVYMOUSE_BATT_LOW_PCT
+	int "Low battery threshold (%)"
+	default 20
+
+config IVYMOUSE_BATT_NOTIFY
+	bool "Mouse: send battery level at power-on and when low"
+	depends on ZMK_SPLIT && !ZMK_SPLIT_ROLE_CENTRAL
+	depends on !ZMK_BATTERY_REPORTING
+	depends on SENSOR
+	help
+	  Sends the battery level to the dongle once after power-on and once
+	  when it falls below IVYMOUSE_BATT_LOW_PCT. Replaces ZMK's battery
+	  reporting, which would send on every 1 % change.
+
+if IVYMOUSE_BATT_NOTIFY
+
+config IVYMOUSE_BATT_BOOT_DELAY_MS
+	int "Delay after power-on before the first report (ms)"
+	default 3000
+
+config IVYMOUSE_BATT_SAMPLE_INTERVAL_S
+	int "Battery sampling interval (s)"
+	default 180
+
+config IVYMOUSE_BATT_REPORT_S
+	int "Send the last known level to the dongle every (s)"
+	default 30
+	help
+	  Keeps the dongle's LED up to date after it restarts, and lets it
+	  turn the LED off when the mouse is gone (no reports for a while).
+
+config IVYMOUSE_BATT_IDLE_MS
+	int "Measure only after the mouse lay still this long (ms)"
+	default 300
+	help
+	  Moving draws more current and makes the battery voltage sag, which
+	  reads low. A due measurement waits for a still moment.
+
+config IVYMOUSE_BATT_MAX_WAIT_S
+	int "Measure anyway after waiting this long for a still moment (s)"
+	default 300
+
+config IVYMOUSE_BATT_SAMPLES
+	int "Readings per measurement (middle half averaged)"
+	default 8
+	range 4 32
+
+config IVYMOUSE_BATT_SETTLE_S
+	int "After USB power is removed, wait this long before measuring (s)"
+	default 120
+	help
+	  Not measured at all while USB power is present (charging voltage
+	  reads high). After unplugging the voltage needs a while to settle.
+
+endif
+
+config IVYMOUSE_BATT_LED
+	bool "Dongle: show mouse battery level on an RGB LED (all the time)"
+	depends on ZMK_SPLIT_ROLE_CENTRAL
+	depends on ZMK_SPLIT_BLE_CENTRAL_BATTERY_LEVEL_FETCHING
+	depends on $(dt_nodelabel_enabled,batt_led_red) || $(dt_nodelabel_enabled,red_pwm_led)
+	select GPIO
+
+config IVYMOUSE_BATT_LED_PWM
+	bool "Dongle: dim the battery LED with PWM (board's red/green/blue_pwm_led)"
+	depends on IVYMOUSE_BATT_LED
+	depends on $(dt_nodelabel_enabled,red_pwm_led)
+	select PWM
+	help
+	  Hardware PWM: dimming costs no CPU time. Used on the nRF52840
+	  Dongle (PCA10059), whose LD2 is very bright at full power.
+
+config IVYMOUSE_BATT_LED_BRIGHTNESS
+	int "Dongle: battery LED brightness (%)"
+	default 5
+	range 1 100
+	depends on IVYMOUSE_BATT_LED_PWM
+
+config IVYMOUSE_BATT_LED_STALE_S
+	int "Dongle: turn the battery LED off after no report from the mouse for (s)"
+	default 75
+	depends on IVYMOUSE_BATT_LED
+	help
+	  The mouse resends its level every IVYMOUSE_BATT_REPORT_S (30 s).
+	  Nothing heard for this long = mouse off / asleep / out of range.
+
+config IVYMOUSE_BATT_LED_BOOT_FLASH
+	bool "Dongle: show red, green, blue once at power-up"
+	default y
+	depends on IVYMOUSE_BATT_LED
+
+# ---------------------------------------------------------------------------
+# NO/NC (SPDT) switches read as an SR latch (ivymouse_mouse_nonc)
+
+DT_COMPAT_IVYMOUSE_KSCAN_SPDT := ivymouse,kscan-spdt
+
+config IVYMOUSE_ALIVE_LED
+	bool "Mouse: short blink on the board LED every few seconds while on"
+	depends on !PAW3395_LL_STATUS_LED
+	depends on $(dt_alias_enabled,led0) && $(dt_alias_enabled,led1) && $(dt_alias_enabled,led2)
+	help
+	  Green / yellow / red by battery level (see src/alive_led.c).
+
+if IVYMOUSE_ALIVE_LED
+
+config IVYMOUSE_ALIVE_LED_PERIOD_MS
+	int "Time between blinks (ms)"
+	default 5000
+
+config IVYMOUSE_ALIVE_LED_ON_MS
+	int "Blink length (ms)"
+	default 15
+
+config IVYMOUSE_ALIVE_LED_BOOT_MS
+	int "Flash length at power-on (ms)"
+	default 600
+
+endif
+
+config IVYMOUSE_KSCAN_SPDT
+	bool "SR-latch kscan driver for NO/NC (SPDT) switches"
+	default $(dt_compat_enabled,$(DT_COMPAT_IVYMOUSE_KSCAN_SPDT))
+	depends on KSCAN
+	select GPIO
+
+config IVYMOUSE_KSCAN_SPDT_WQ_PRIORITY
+	int "Priority of the NO/NC click work queue"
+	default -3
+	depends on IVYMOUSE_KSCAN_SPDT
+	help
+	  Negative = cooperative. -3 runs ahead of the sensor queue (-2) and
+	  the system work queue (-1); a click is handled in a few microseconds.
+
+# ---------------------------------------------------------------------------
+# One radio event per motion report (mouse packs X+Y, dongle unpacks)
+
+DT_COMPAT_IVYMOUSE_XY_PACK := ivymouse,input-processor-xy-pack
+DT_COMPAT_IVYMOUSE_XY_UNPACK := ivymouse,input-processor-xy-unpack
+
+config IVYMOUSE_XY_PACK
+	bool "X/Y pack and unpack input processors"
+	default $(dt_compat_enabled,$(DT_COMPAT_IVYMOUSE_XY_PACK)) || $(dt_compat_enabled,$(DT_COMPAT_IVYMOUSE_XY_UNPACK))
+	depends on ZMK_POINTING
+
+# ---------------------------------------------------------------------------
+# Click guard: no stuck clicks when a release packet or the link is lost
+
+config IVYMOUSE_CLICK_GUARD
+	bool "Release held buttons when the mouse link goes quiet"
+	default y
+	depends on ZMK_SPLIT_ESB && ZMK_POINTING && IVYMOUSE_XY_PACK
+	help
+	  Mouse: sends an empty keepalive while a button is held.
+	  Dongle: releases held buttons if nothing is heard from the mouse for
+	  IVYMOUSE_CLICK_GUARD_TIMEOUT_MS (only once the mouse has shown it sends
+	  keepalives, so older mouse firmware is not affected).
+
+config IVYMOUSE_CLICK_GUARD_KEEPALIVE_MS
+	int "Mouse: keepalive period while a button is held (ms)"
+	default 20
+	depends on IVYMOUSE_CLICK_GUARD
+
+config IVYMOUSE_CLICK_GUARD_TIMEOUT_MS
+	int "Dongle: release held buttons after this much silence (ms)"
+	default 150
+	depends on IVYMOUSE_CLICK_GUARD
+
+config IVYMOUSE_CPI_SCALE_X
+	int "Mouse: X motion scale in per mille (DPI calibration)"
+	default 1000
+	range 250 4000
+	help
+	  Real DPI = set DPI * measured factor; set this to 1000 * set / measured.
+
+config IVYMOUSE_CPI_SCALE_Y
+	int "Mouse: Y motion scale in per mille (DPI calibration)"
+	default 1000
+	range 250 4000
+
+config IVYMOUSE_MOUSE_LINK_STATS
+	bool "Mouse: send radio statistics to the dongle once a second"
+	default y
+	depends on IVYMOUSE_CLICK_GUARD && !ZMK_SPLIT_ROLE_CENTRAL
+	help
+	  Only a debug dongle prints them; gaming builds turn this off.
+
+config IVYMOUSE_DONGLE_SUM_MOTION
+	bool "Dongle: sum motion into one USB report per PC poll"
+	depends on IVYMOUSE_CLICK_GUARD && ZMK_SPLIT_ROLE_CENTRAL
+	help
+	  Motion that arrives while a report waits for the PC's poll is added
+	  up and sent in the next report, instead of queueing one report per
+	  radio packet. See src/click_guard.c.
+
+config IVYMOUSE_USB_SYNC
+	bool "Lock the mouse's sensor reads to the PC's USB frames"
+	default y
+	depends on ZMK_SPLIT_ESB
+	depends on TIMEOUT_64BIT
+	help
+	  The dongle timestamps every USB start-of-frame and every radio
+	  packet (TIMER4 + 2 PPI channels, no interrupts) and tells the mouse,
+	  in the radio ACK, where in the USB frame its packet arrived. The
+	  mouse then reads the sensor exactly once per USB frame at a fixed
+	  place, so every 1 ms USB report holds one sensor read: no doubled or
+	  empty reports. Needs it on both mouse and dongle; a mouse that gets
+	  no answer paces its reads as before (PAW3395_LL_REPORT_INTERVAL_US).
+	  See src/usb_sync.c.
+
+config IVYMOUSE_USB_SYNC_TARGET_US
+	int "Mouse: where the read grid sits in the USB frame (us, + air time)"
+	default 100
+	range 0 999
+	depends on IVYMOUSE_USB_SYNC && !ZMK_SPLIT_ROLE_CENTRAL
+	help
+	  Wanted (read time + radio air time) after the USB start-of-frame.
+	  The report must be built before the next frame starts (1000 us) or
+	  it waits a whole extra frame. At 400 it was built around 1000 us,
+	  right on the edge, so reports kept switching between frames.
+	  v1.4 (22-byte packets, 50): report built around 650 us.
+	  Compact 7-byte packets + dongle radio-interrupt path at 50: packet
+	  arrives ~460 us, report built ~600 us (dongle part 200 -> 140 us).
+	  100 spends that saving on fresher data and keeps the v1.4 margin
+	  (report built around 650 us). Later = fresher data, earlier = more
+	  room for a late packet.
+
+config IVYMOUSE_USB_SYNC_LATE_US
+	int "Mouse: read at once if motion comes up to this long after a missed slot (us)"
+	default 150
+	range 0 900
+	depends on IVYMOUSE_USB_SYNC && !ZMK_SPLIT_ROLE_CENTRAL
+	help
+	  When the mouse moves slowly the sensor often has nothing at a slot
+	  and motion turns up a bit later. If it turns up within this time
+	  after the slot, it is read at once (it still makes this frame's USB
+	  poll) instead of waiting for the next slot, a frame later. Keep it
+	  below the frame's spare time (see the dongle's "usb timing" log).
+
+config IVYMOUSE_USB_SYNC_REPLY_EVERY
+	int "Dongle: send a phase reply after every Nth packet"
+	default 4
+	range 1 64
+	depends on IVYMOUSE_USB_SYNC && ZMK_SPLIT_ROLE_CENTRAL
+	help
+	  Fewer replies = fewer ACKs carrying a payload. The mouse stays
+	  locked with a handful of replies per second.
+
+config IVYMOUSE_COMPACT_POS
+	bool "7-byte motion packets, handled by the dongle in the radio interrupt"
+	default y
+	depends on ZMK_SPLIT_ESB
+	depends on IVYMOUSE_ESB_SUM_MOTION || IVYMOUSE_DONGLE_SUM_MOTION
+	help
+	  Mouse: when only motion waits to be sent, the packet is 7 bytes
+	  (src/fast_pos.h) instead of the ~22-byte split envelope + CRC32,
+	  so it spends less time in the air. Dongle: such a packet goes
+	  straight from the radio interrupt into the motion sum, skipping the
+	  RX ring buffer and the work queue. Needs it on both sides; an older
+	  dongle drops compact packets (the cursor would not move).
+
+config IVYMOUSE_LINK_STATS
+	bool "Dongle: print link statistics once a second (debug)"
+	depends on IVYMOUSE_CLICK_GUARD && ZMK_SPLIT_ROLE_CENTRAL
+
+# 2.4 GHz ESB split transport (vendored + fixed copy of badjeff/zmk-feature-split-esb)
+rsource "modules/split_esb/Kconfig"

@@ -1,0 +1,8 @@
+/*
+ * Wired USB mouse for troubleshooting the sensor. Same wiring as ivymouse_usb.
+ * The board's own RGB LED shows the sensor state:
+ *   blue = starting, red = sensor not answering, green = sensor running.
+ * Log messages are printed on the USB serial (COM) port, including the
+ * number of motion reports per second while the mouse moves.
+ */
+#include "ivymouse_usb.overlay"

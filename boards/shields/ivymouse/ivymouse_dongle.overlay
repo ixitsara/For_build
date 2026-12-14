@@ -1,0 +1,51 @@
+/* USB dongle: receives over ESB and is the HID mouse the PC sees. */
+#include "ivymouse.dtsi"
+#include "ivymouse_esb.dtsi"
+#include <zephyr/dt-bindings/gpio/nordic-nrf-gpio.h>
+
+/* High-drive GPIO (up to ~10 mA per pin) for the LED module (150 ohm resistors) */
+#define LED_FLAGS (GPIO_ACTIVE_HIGH | NRF_GPIO_DRIVE_H0 | NRF_GPIO_DRIVE_H1)
+
+/ {
+    chosen {
+        zmk,kscan = &mock_kscan;
+    };
+
+    /* Dongle has no keys of its own */
+    mock_kscan: mock_kscan_0 {
+        compatible = "zmk,kscan-mock";
+        columns = <0>;
+        rows = <0>;
+        events = <0>;
+    };
+
+    /*
+     * Mouse battery RGB LED: module with R/G/B/GND pins and 150 ohm
+     * resistors on board (common cathode). Wire: R->D0, G->D1, B->D2, GND->GND.
+     *   Common anode LED instead: use GPIO_ACTIVE_LOW in LED_FLAGS
+     * To use the XIAO's built-in LED instead: red P0.26, green P0.30,
+     * blue P0.06, all GPIO_ACTIVE_LOW.
+     */
+    batt_leds {
+        compatible = "gpio-leds";
+        batt_led_red: batt_led_red {
+            gpios = <&gpio0 2 LED_FLAGS>;   /* D0 / P0.02 */
+        };
+        batt_led_green: batt_led_green {
+            gpios = <&gpio0 3 LED_FLAGS>;   /* D1 / P0.03 */
+        };
+        batt_led_blue: batt_led_blue {
+            gpios = <&gpio0 28 LED_FLAGS>;  /* D2 / P0.28 */
+        };
+    };
+};
+
+&sensor_listener {
+    status = "okay";
+    /* Split the mouse's packed X+Y event back into two axes */
+    input-processors = <&ivymouse_xy_unpack>;
+};
+
+&wheel_listener {
+    status = "okay";
+};

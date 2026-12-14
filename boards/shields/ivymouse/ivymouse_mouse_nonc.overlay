@@ -1,0 +1,72 @@
+/*
+ * Wireless mouse, NO/NC version: left and right clicks use both switch
+ * contacts and are debounced as an SR latch (no delay on press or release).
+ * Same radio, sensor, wheel and keymap as ivymouse_mouse; works with both
+ * ivymouse_dongle and ivymouse_dongle_noled.
+ *
+ * Extra wires compared with ivymouse_mouse:
+ *   pad 015  P0.15  left click  NC
+ *   pad 019  P0.19  right click NC
+ * D0 (P0.02) / D1 (P0.03) stay on the NO contacts. All COMMONs to GND.
+ */
+#include "ivymouse.dtsi"
+#include "ivymouse_hw.dtsi"
+#include "ivymouse_esb.dtsi"
+
+/* The plain kscan keeps only the 2-pin buttons (columns 2..4). */
+&kscan0 {
+    input-gpios =
+        <&gpio0 28 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>, /* MB4 */
+        <&gpio0 29 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>, /* MB5 */
+        <&gpio1 5 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;  /* MCLK */
+};
+
+/ {
+    /* Left / right clicks: columns 0..1 */
+    kscan_spdt: kscan_spdt {
+        compatible = "ivymouse,kscan-spdt";
+        no-gpios =
+            <&gpio0 2 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>,  /* LCLK NO: D0 */
+            <&gpio0 3 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;  /* RCLK NO: D1 */
+        nc-gpios =
+            <&gpio0 15 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>, /* LCLK NC: pad 015 */
+            <&gpio0 19 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>; /* RCLK NC: pad 019 */
+    };
+
+    /* Same 5 columns as ivymouse_mouse: LCLK, RCLK, MB4, MB5, MCLK */
+    kscan_all: kscan_all {
+        compatible = "zmk,kscan-composite";
+        rows = <1>;
+        columns = <5>;
+        wakeup-source;
+
+        clicks {
+            kscan = <&kscan_spdt>;
+            col-offset = <0>;
+        };
+
+        others {
+            kscan = <&kscan0>;
+            col-offset = <2>;
+        };
+    };
+
+    chosen {
+        zmk,kscan = &kscan_all;
+    };
+};
+
+&ivymouse_layout {
+    kscan = <&kscan_all>;
+};
+
+&sensor_split {
+    device = <&paw3395>;
+    /* Fix orientation here, before the radio */
+    /* Pack X+Y into one radio event (needs a dongle built with unpack) */
+    input-processors = <&zip_xy_transform (INPUT_TRANSFORM_Y_INVERT)>, <&ivymouse_xy_pack>;
+};
+
+&wheel_split {
+    device = <&wheel>;
+};

@@ -1,0 +1,5 @@
+/*
+ * TEST build: ivymouse_mouse_nonc_nobatt with a 300 us retransmit delay (A2).
+ * Use with ivymouse_dongle / ivymouse_dongle_noled / ivymouse_dongle_debug.
+ */
+#include "ivymouse_mouse_nonc_nobatt.overlay"

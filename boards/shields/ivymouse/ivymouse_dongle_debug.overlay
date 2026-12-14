@@ -1,0 +1,7 @@
+/*
+ * Dongle for measuring the link: ivymouse_dongle_noled plus, once a second on
+ * the USB serial port: motion packets/s, keepalives/s, longest gap between
+ * motion packets, gaps over 5 ms, and how often the click guard released a
+ * stuck button.
+ */
+#include "ivymouse_dongle_noled.overlay"

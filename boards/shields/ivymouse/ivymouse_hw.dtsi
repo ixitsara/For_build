@@ -1,0 +1,83 @@
+/*
+ * Mouse hardware (XIAO nRF52840)
+ *   D0  P0.02  LCLK        D8  P1.13  SPI SCK
+ *   D1  P0.03  RCLK        D9  P1.14  SPI MISO
+ *   D2  P0.28  MB4         D10 P1.15  SPI MOSI
+ *   D3  P0.29  MB5         D7  P1.12  PAW3395 NCS
+ *   --  P1.05  MCLK        D5  P0.05  PAW3395 MOTION (IRQ)
+ *   D6  P1.11  WHEEL A     D4  P0.04  WHEEL B
+ *   Buttons and wheel encoder: common pin to GND (internal pull-ups).
+ */
+
+/* Free D4/D5 (board I2C) and D6/D7 (board UART) for our own use. */
+&i2c1 {
+    status = "disabled";
+};
+
+&uart0 {
+    status = "disabled";
+};
+
+/ {
+    kscan0: kscan_0 {
+        compatible = "zmk,kscan-gpio-direct";
+        input-gpios =
+            <&gpio0 2 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>,  /* 0: LCLK */
+            <&gpio0 3 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>,  /* 1: RCLK */
+            <&gpio0 28 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>, /* 2: MB4 */
+            <&gpio0 29 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>, /* 3: MB5 */
+            <&gpio1 5 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;  /* 4: MCLK */
+        debounce-press-ms = <1>;
+        debounce-release-ms = <5>;
+        wakeup-source;
+    };
+
+    chosen {
+        zmk,kscan = &kscan0;
+    };
+
+    /*
+     * Scroll wheel (mechanical mouse encoder) -> REL_WHEEL input events.
+     * Wrong direction?        swap the two entries in `gpios`.
+     * 2 lines per notch?      steps-per-period = <4>.
+     * Needs 2 notches/line?   steps-per-period = <1>.
+     */
+    wheel: wheel {
+        compatible = "gpio-qdec";
+        gpios = <&gpio1 11 (GPIO_ACTIVE_HIGH | GPIO_PULL_UP)>,  /* A: D6 / P1.11 */
+                <&gpio0 4 (GPIO_ACTIVE_HIGH | GPIO_PULL_UP)>;   /* B: D4 / P0.04 */
+        steps-per-period = <2>;
+        zephyr,axis = <INPUT_REL_WHEEL>;
+        sample-time-us = <500>;
+        idle-timeout-ms = <100>;
+    };
+};
+
+&ivymouse_layout {
+    kscan = <&kscan0>;
+};
+
+/* SPIM (EasyDMA) instead of the board's legacy "nrf-spi". */
+&spi2 {
+    compatible = "nordic,nrf-spim";
+    status = "okay";
+    cs-gpios = <&gpio1 12 GPIO_ACTIVE_LOW>;
+
+    paw3395: paw3395@0 {
+        compatible = "pixart,paw3395";
+        reg = <0>;
+        /* Short PCB traces can go to 8000000; long hand wiring: 2000000 */
+        spi-max-frequency = <4000000>;
+        irq-gpios = <&gpio0 5 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+
+        /* Run mode while ZMK is active (no rest-mode wake-up lag).
+         * Sensor still drops to rest mode after ZMK idle timeout. */
+        force-awake;
+
+        cpi = <400>;
+
+        evt-type = <INPUT_EV_REL>;
+        x-input-code = <INPUT_REL_X>;
+        y-input-code = <INPUT_REL_Y>;
+    };
+};

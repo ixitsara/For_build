@@ -1,0 +1,18 @@
+description: |
+  SPDT (NO/NC) switches read as an SR latch: the state flips on the first
+  touch of the opposite contact, so contact bounce is ignored with zero delay.
+  Switch i reports row 0, column i.
+
+compatible: "ivymouse,kscan-spdt"
+
+include: kscan.yaml
+
+properties:
+  no-gpios:
+    type: phandle-array
+    required: true
+    description: Normally-open contacts, one per switch (active when pressed)
+  nc-gpios:
+    type: phandle-array
+    required: true
+    description: Normally-closed contacts, same order as no-gpios (active when released)

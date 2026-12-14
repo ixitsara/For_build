@@ -1,0 +1,27 @@
+file_format: "1"
+id: ivymouse
+name: IvyMouse
+type: shield
+url: https://github.com/
+requires: [seeed_xiao]
+features:
+  - keys
+  - pointer
+siblings:
+  - ivymouse_usb
+  - ivymouse_mouse
+  - ivymouse_dongle
+  - ivymouse_mouse_nonc
+  - ivymouse_mouse_nonc_nobatt
+  - ivymouse_mouse_nonc_nobatt_retx300
+  - ivymouse_dongle_debug
+  - ivymouse_dongle_noled
+  - ivymouse_usb_debug
+  - ivymouse_mouse_nonc_fast
+  - ivymouse_dongle_debug_sum
+  - ivymouse_dongle_noled_sum
+  - ivymouse_mouse_nonc_fast_gaming
+  - ivymouse_mouse_nonc_fast_gaming_led
+  - ivymouse_dongle_sum_gaming
+  - ivymouse_dongle_sum_gaming_pca_led
+  - ivymouse_dongle_debug_sum_pca_led

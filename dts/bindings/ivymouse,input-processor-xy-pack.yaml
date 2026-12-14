@@ -1,0 +1,7 @@
+description: |
+  Merges REL_X + REL_Y into one event before the radio (pack, on the mouse) and
+  splits it back on the dongle (unpack). See src/input_processor_xy_pack.c.
+
+compatible: "ivymouse,input-processor-xy-pack"
+
+include: ip_zero_param.yaml

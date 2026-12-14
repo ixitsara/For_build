@@ -1,0 +1,47 @@
+# GitHub Actions build matrix (8 files) -> .uf2 for XIAO boards, .hex for the nRF52840 Dongle
+# Mouse and dongle must come from the same build.
+# Other shields stay in boards/shields/ivymouse; add them back here to build them.
+include:
+  # GAMING mouse: sensor reads locked to the PC's USB frames, no debug, board LED off
+  - board: xiao_ble//zmk
+    shield: ivymouse_mouse_nonc_fast_gaming
+    artifact-name: mouse_gaming
+
+  # GAMING mouse, same + battery blink on the board LED (green/yellow/red)
+  - board: xiao_ble//zmk
+    shield: ivymouse_mouse_nonc_fast_gaming_led
+    artifact-name: mouse_gaming_led
+
+  # DEBUG mouse: same as mouse_gaming_led + sends radio, sensor and USB sync statistics
+  - board: xiao_ble//zmk
+    shield: ivymouse_mouse_nonc_fast
+    artifact-name: mouse_debug
+
+  # GAMING dongle on the nRF52840 Dongle (PCA10059), the recommended dongle.
+  # Sums motion into one USB report per poll, no log, no LED. Output is .hex:
+  # flash it with nRF Connect Programmer 4.8.0 through the Nordic bootloader.
+  - board: nrf52840dongle/nrf52840/zmk
+    shield: ivymouse_dongle_sum_gaming
+    artifact-name: dongle_pca_gaming
+
+  # GAMING dongle (PCA10059) + mouse battery on the dongle's own RGB LED (LD2):
+  # green >= 50 %, yellow 20-49 %, red blinks < 20 %. Shown at mouse power-on
+  # and once when the battery gets low.
+  - board: nrf52840dongle/nrf52840/zmk
+    shield: ivymouse_dongle_sum_gaming_pca_led
+    artifact-name: dongle_pca_gaming_led
+
+  # DEBUG dongle (PCA10059): same + prints statistics on its USB serial port,
+  # battery LED on LD2 like dongle_pca_gaming_led
+  - board: nrf52840dongle/nrf52840/zmk
+    shield: ivymouse_dongle_debug_sum_pca_led
+    artifact-name: dongle_pca_debug
+
+  # Same two dongle builds for a XIAO nRF52840 as the dongle (weaker radio)
+  - board: xiao_ble//zmk
+    shield: ivymouse_dongle_sum_gaming
+    artifact-name: dongle_xiao_gaming
+
+  - board: xiao_ble//zmk
+    shield: ivymouse_dongle_debug_sum
+    artifact-name: dongle_xiao_debug

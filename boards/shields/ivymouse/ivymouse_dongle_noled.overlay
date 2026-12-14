@@ -1,0 +1,31 @@
+/*
+ * USB dongle without the battery LED: receives over ESB and is the HID mouse
+ * the PC sees. Same radio settings as ivymouse_dongle; D0..D2 are left unused.
+ * Works with ivymouse_mouse and ivymouse_mouse_nonc.
+ */
+#include "ivymouse.dtsi"
+#include "ivymouse_esb.dtsi"
+
+/ {
+    chosen {
+        zmk,kscan = &mock_kscan;
+    };
+
+    /* Dongle has no keys of its own */
+    mock_kscan: mock_kscan_0 {
+        compatible = "zmk,kscan-mock";
+        columns = <0>;
+        rows = <0>;
+        events = <0>;
+    };
+};
+
+&sensor_listener {
+    status = "okay";
+    /* Split the mouse's packed X+Y event back into two axes */
+    input-processors = <&ivymouse_xy_unpack>;
+};
+
+&wheel_listener {
+    status = "okay";
+};

@@ -1,0 +1,2 @@
+/* TEST: ivymouse_dongle_noled + motion summed into one USB report per poll */
+#include "ivymouse_dongle_noled.overlay"

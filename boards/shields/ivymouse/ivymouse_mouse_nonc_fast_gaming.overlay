@@ -1,0 +1,9 @@
+/* GAMING: ivymouse_mouse_nonc_fast without debug. Pair with ivymouse_dongle_sum_gaming. */
+#include "ivymouse_mouse_nonc.overlay"
+
+/* DPI calibration: at cpi 400 this mouse measured 465.6 dpi (DPI Analyzer,
+ * 20 cm x 5; Logitech Superlight 2 on the same test: 396), x1.164.
+ * cpi 350 (sensor steps of 50) -> about 407 real dpi. */
+&paw3395 {
+    cpi = <350>;
+};

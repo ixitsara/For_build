@@ -1,0 +1,2 @@
+/* GAMING: ivymouse_dongle_debug_sum without debug (no log, no LED). Pair with ivymouse_mouse_nonc_fast_gaming. */
+#include "ivymouse_dongle_noled.overlay"
