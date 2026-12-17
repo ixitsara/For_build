@@ -7,6 +7,13 @@ include:
     shield: ivymouse_mouse_nonc_fast_gaming
     artifact-name: mouse_gaming
 
+  # GAMING mouse without battery measurement (for click-latency tests):
+  # no ADC sampling, no battery reports. Pair with dongle_pca_gaming (no LED).
+  - board: xiao_ble//zmk
+    shield: ivymouse_mouse_nonc_fast_gaming
+    cmake-args: -DCONFIG_IVYMOUSE_BATT_NOTIFY=n
+    artifact-name: mouse_gaming_nobatt
+
   # GAMING mouse, same + battery blink on the board LED (green/yellow/red)
   - board: xiao_ble//zmk
     shield: ivymouse_mouse_nonc_fast_gaming_led
