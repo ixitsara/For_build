@@ -18,6 +18,7 @@
 #include <stdlib.h>
 #include <zephyr/kernel.h>
 #include <zephyr/device.h>
+#include <zephyr/init.h>
 #include <zephyr/drivers/sensor.h>
 #include <zephyr/settings/settings.h>
 #include <zephyr/logging/log.h>
@@ -141,8 +142,7 @@ static int dpi_settings_set(const char *name, size_t len, settings_read_cb read_
 
 SETTINGS_STATIC_HANDLER_DEFINE(ivy_dpi, "ivy", NULL, dpi_settings_set, NULL, NULL);
 
-static int dpi_init(const struct device *dev) {
-    ARG_UNUSED(dev);
+static int dpi_init(void) {
     int err = settings_subsys_init();
     if (err == 0) {
         settings_load_subtree("ivy");
@@ -158,8 +158,11 @@ static int dpi_init(const struct device *dev) {
     return 0;
 }
 
+/* Settings and the saved CPI after the flash and sensor drivers are up */
+SYS_INIT(dpi_init, APPLICATION, CONFIG_APPLICATION_INIT_PRIORITY);
+
 #define IVY_DPI_INST(n)                                                                            \
-    BEHAVIOR_DT_INST_DEFINE(n, dpi_init, NULL, NULL, NULL, APPLICATION,                            \
+    BEHAVIOR_DT_INST_DEFINE(n, NULL, NULL, NULL, NULL, POST_KERNEL,                                \
                             CONFIG_KERNEL_INIT_PRIORITY_DEFAULT, &dpi_api);
 
 DT_INST_FOREACH_STATUS_OKAY(IVY_DPI_INST)

@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IvyMouse settings</title>
+<style>
+  :root {
+    --bg: #101214;
+    --panel: #181b1f;
+    --panel-2: #1f2329;
+    --line: #2b3038;
+    --text: #e8eaed;
+    --muted: #8b929c;
+    --accent: #3ddc97;
+    --accent-dim: #1f6e4c;
+    --warn: #f5c04a;
+    --bad: #ff6b6b;
+    --blue: #5aa9ff;
+    --radius: 14px;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; background: var(--bg); color: var(--text);
+    font: 15px/1.5 "Segoe UI", "Noto Sans Thai", system-ui, sans-serif;
+  }
+  header {
+    display: flex; align-items: center; gap: 14px; padding: 18px 28px;
+    border-bottom: 1px solid var(--line);
+  }
+  header h1 { font-size: 18px; margin: 0; letter-spacing: .3px; font-weight: 600; }
+  header .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); }
+  header .dot.on { background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+  header .conn { color: var(--muted); font-size: 13px; }
+  header button { margin-left: auto; }
+  main {
+    max-width: 980px; margin: 0 auto; padding: 28px; display: grid; gap: 22px;
+    grid-template-columns: 280px 1fr;
+  }
+  @media (max-width: 760px) { main { grid-template-columns: 1fr; padding: 16px; } }
+  section {
+    background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 22px;
+  }
+  section h2 {
+    margin: 0 0 16px; font-size: 13px; font-weight: 600; letter-spacing: 1.2px;
+    color: var(--muted); text-transform: uppercase;
+  }
+  button {
+    background: var(--panel-2); color: var(--text); border: 1px solid var(--line);
+    border-radius: 10px; padding: 9px 16px; font: inherit; cursor: pointer;
+  }
+  button:hover { border-color: var(--accent-dim); }
+  button.primary { background: var(--accent); color: #0b1a12; border-color: var(--accent); font-weight: 600; }
+  button:disabled { opacity: .45; cursor: default; }
+
+  /* battery */
+  .batt { display: grid; place-items: center; gap: 10px; padding: 8px 0; }
+  .ring { width: 170px; height: 170px; position: relative; }
+  .ring svg { transform: rotate(-90deg); }
+  .ring .val {
+    position: absolute; inset: 0; display: grid; place-items: center; text-align: center;
+  }
+  .ring .pct { font-size: 40px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .ring .sub { font-size: 13px; color: var(--muted); margin-top: -6px; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 6px; font-size: 13px;
+    padding: 3px 10px; border-radius: 999px; background: var(--panel-2); color: var(--muted);
+  }
+  .badge.charging { color: var(--blue); }
+  .badge.gone { color: var(--bad); }
+  .note { font-size: 12.5px; color: var(--muted); }
+
+  /* DPI */
+  .dpi-top { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+  .dpi-big { font-size: 44px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .dpi-big small { font-size: 16px; color: var(--muted); font-weight: 400; margin-left: 6px; }
+  .state { font-size: 13px; color: var(--muted); }
+  .state.pending { color: var(--warn); }
+  .state.ok { color: var(--accent); }
+
+  .slider-wrap { position: relative; margin: 30px 4px 8px; }
+  input[type=range] {
+    -webkit-appearance: none; appearance: none; width: 100%; height: 6px; border-radius: 3px;
+    background: linear-gradient(to right, var(--accent) var(--fill, 0%), var(--line) var(--fill, 0%));
+    outline: none; margin: 0;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 20px; height: 20px; border-radius: 50%;
+    background: var(--text); border: 4px solid var(--accent); cursor: grab;
+  }
+  input[type=range]::-moz-range-thumb {
+    width: 14px; height: 14px; border-radius: 50%; background: var(--text);
+    border: 4px solid var(--accent); cursor: grab;
+  }
+  input[type=range]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px #3ddc9744; }
+  .ticks { position: relative; height: 22px; margin: 8px 4px 0; font-size: 11.5px; color: var(--muted); }
+  .ticks span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+  .ticks span::before {
+    content: ""; position: absolute; left: 50%; top: -12px; width: 1px; height: 6px; background: var(--line);
+  }
+
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 18px; }
+  .num {
+    display: flex; align-items: center; background: var(--panel-2); border: 1px solid var(--line);
+    border-radius: 10px; overflow: hidden;
+  }
+  .num button { border: 0; border-radius: 0; padding: 9px 13px; background: transparent; }
+  .num input {
+    width: 92px; text-align: center; background: transparent; border: 0; color: var(--text);
+    font: inherit; font-size: 17px; font-variant-numeric: tabular-nums; padding: 8px 0;
+  }
+  .num input:focus { outline: none; }
+  .presets { display: flex; gap: 8px; flex-wrap: wrap; }
+  .presets button { padding: 7px 12px; font-variant-numeric: tabular-nums; }
+  .presets button.cur { border-color: var(--accent); color: var(--accent); }
+  .real { margin-top: 14px; }
+
+  .banner {
+    grid-column: 1 / -1; padding: 14px 18px; border-radius: var(--radius);
+    background: #2a1f12; border: 1px solid #5c4317; color: #f3d49b; display: none;
+  }
+  .banner.show { display: block; }
+  .help { grid-column: 1 / -1; }
+  .help ol { margin: 0; padding-left: 20px; color: var(--muted); }
+  .help li { margin: 4px 0; }
+  .help code { color: var(--text); }
+  .disabled { opacity: .5; pointer-events: none; }
+</style>
+</head>
+<body>
+<header>
+  <span class="dot" id="dot"></span>
+  <h1>IvyMouse</h1>
+  <span class="conn" id="conn">ยังไม่ได้เชื่อมต่อ dongle</span>
+  <button class="primary" id="connect">เชื่อมต่อ dongle</button>
+</header>
+
+<main>
+  <div class="banner" id="banner"></div>
+
+  <section id="battSec" class="disabled">
+    <h2>แบตเตอรี่เมาส์</h2>
+    <div class="batt">
+      <div class="ring">
+        <svg width="170" height="170" viewBox="0 0 170 170" aria-hidden="true">
+          <circle cx="85" cy="85" r="72" fill="none" stroke="var(--line)" stroke-width="12"/>
+          <circle id="arc" cx="85" cy="85" r="72" fill="none" stroke="var(--accent)" stroke-width="12"
+                  stroke-linecap="round" stroke-dasharray="452.4" stroke-dashoffset="452.4"/>
+        </svg>
+        <div class="val"><div><div class="pct" id="pct">–</div><div class="sub" id="pctSub">ยังไม่ทราบ</div></div></div>
+      </div>
+      <span class="badge" id="battBadge">รอข้อมูลจากเมาส์</span>
+      <div class="note" id="heard"></div>
+    </div>
+  </section>
+
+  <section id="dpiSec" class="disabled">
+    <h2>ความไว (DPI)</h2>
+    <div class="dpi-top">
+      <div class="dpi-big"><span id="dpiNow">–</span><small>CPI</small></div>
+      <span class="state" id="dpiState">รอข้อมูลจากเมาส์</span>
+    </div>
+
+    <div class="slider-wrap">
+      <input type="range" id="slider" min="0" max="1000" step="1" value="0" aria-label="DPI">
+    </div>
+    <div class="ticks" id="ticks"></div>
+
+    <div class="row">
+      <div class="num">
+        <button id="minus" aria-label="ลด 50">−</button>
+        <input id="numIn" inputmode="numeric" value="800" aria-label="พิมพ์ค่า DPI">
+        <button id="plus" aria-label="เพิ่ม 50">+</button>
+      </div>
+      <button class="primary" id="apply">ใช้ค่านี้</button>
+      <div class="presets" id="presets"></div>
+    </div>
+    <div class="note real" id="real"></div>
+  </section>
+
+  <section class="help">
+    <h2>วิธีใช้</h2>
+    <ol>
+      <li>เปิดไฟล์นี้ด้วย <b>Chrome</b> หรือ <b>Edge</b> แล้วกด "เชื่อมต่อ dongle" เลือก <code>IvyMouse</code> ในรายการ (ครั้งแรกครั้งเดียว ครั้งต่อไปเชื่อมต่อเอง)</li>
+      <li>เลื่อนแถบ พิมพ์ตัวเลข หรือกดปุ่มค่าสำเร็จรูป ค่าจะปัดเป็นทีละ 50 แล้วส่งไปที่เมาส์ทันทีที่ปล่อยแถบ หรือกด "ใช้ค่านี้"</li>
+      <li>เมาส์จำค่าไว้ ปิดเปิดใหม่ค่าก็ยังอยู่ แบตอัปเดตทุก 30 วินาที</li>
+    </ol>
+  </section>
+</main>
+
+<script>
+(() => {
+  const USAGE_PAGE = 0xFF1C, USAGE = 0x01, ID_STATUS = 1, ID_CMD = 2, CMD_SET_CPI = 1;
+  const MIN = 50, MAX = 26000, STEP = 50;
+  /* This mouse measured 465.6 real dpi at CPI 400 (DPI Analyzer) */
+  const REAL_PER_CPI = 465.6 / 400;
+  const PRESETS = [400, 800, 1200, 1600, 3200];
+  const TICKS = [50, 400, 800, 1600, 3200, 8000, 16000, 26000];
+  /* Slider: the left 60 % covers 50..3200 (where gaming DPIs are), the rest
+   * 3200..26000, so a small move near 400-1600 is still 50 at a time. */
+  const KNEE_POS = 600, KNEE_CPI = 3200;
+  const toCpi = pos => pos <= KNEE_POS
+    ? MIN + (KNEE_CPI - MIN) * pos / KNEE_POS
+    : KNEE_CPI + (MAX - KNEE_CPI) * (pos - KNEE_POS) / (1000 - KNEE_POS);
+  const toPos = cpi => cpi <= KNEE_CPI
+    ? (cpi - MIN) / (KNEE_CPI - MIN) * KNEE_POS
+    : KNEE_POS + (cpi - KNEE_CPI) / (MAX - KNEE_CPI) * (1000 - KNEE_POS);
+
+  const $ = id => document.getElementById(id);
+  const slider = $('slider'), numIn = $('numIn');
+  let dev = null, timer = null, mouseCpi = 0, editing = false, lastSent = 0, cur = 800, fromSlider = false;
+
+  const snap = v => Math.min(MAX, Math.max(MIN, Math.round(v / STEP) * STEP));
+
+  // ticks + presets
+  for (const t of TICKS) {
+    const s = document.createElement('span');
+    s.style.left = (toPos(t) / 10) + '%';
+    s.textContent = t >= 1000 ? (t / 1000) + 'k' : t;
+    $('ticks').append(s);
+  }
+  for (const p of PRESETS) {
+    const b = document.createElement('button');
+    b.textContent = p; b.dataset.v = p;
+    b.onclick = () => { setUi(p); send(p); };
+    $('presets').append(b);
+  }
+
+  function setUi(v) {
+    v = snap(v);
+    cur = v;
+    if (!fromSlider) slider.value = Math.round(toPos(v));
+    slider.style.setProperty('--fill', (toPos(v) / 10) + '%');
+    if (document.activeElement !== numIn) numIn.value = v;
+    for (const b of $('presets').children) b.classList.toggle('cur', +b.dataset.v === mouseCpi);
+    $('real').textContent = `ค่าจริงบนแผ่นรองโดยประมาณ ≈ ${Math.round(v * REAL_PER_CPI)} dpi (จากที่วัดไว้ CPI 400 ≈ 466)`;
+  }
+
+  const fromPos = () => { fromSlider = true; setUi(toCpi(+slider.value)); fromSlider = false; };
+  slider.addEventListener('input', () => { editing = true; fromPos(); });
+  slider.addEventListener('change', () => { editing = false; fromPos(); send(cur); });
+  numIn.addEventListener('keydown', e => { if (e.key === 'Enter') { const v = snap(+numIn.value || MIN); setUi(v); send(v); } });
+  numIn.addEventListener('blur', () => setUi(+numIn.value || cur));
+  $('minus').onclick = () => { const v = snap(cur - STEP); setUi(v); send(v); };
+  $('plus').onclick = () => { const v = snap(cur + STEP); setUi(v); send(v); };
+  $('apply').onclick = () => { const v = snap(+numIn.value || cur); setUi(v); send(v); };
+
+  function banner(msg) { const b = $('banner'); b.textContent = msg || ''; b.classList.toggle('show', !!msg); }
+
+  async function send(cpi) {
+    if (!dev) return;
+    cpi = snap(cpi);
+    const d = new Uint8Array(31);
+    d[0] = CMD_SET_CPI; d[1] = cpi & 0xFF; d[2] = cpi >> 8;
+    try {
+      await dev.sendFeatureReport(ID_CMD, d);
+      lastSent = cpi;
+      $('dpiState').textContent = `กำลังส่ง ${cpi} ไปที่เมาส์…`;
+      $('dpiState').className = 'state pending';
+      setTimeout(poll, 300);
+    } catch (e) { banner('ส่งค่าไม่สำเร็จ: ' + e.message); }
+  }
+
+  async function poll() {
+    if (!dev) return;
+    let dv;
+    try { dv = await dev.receiveFeatureReport(ID_STATUS); }
+    catch (e) { banner('อ่านสถานะจาก dongle ไม่ได้: ' + e.message); return; }
+    banner('');
+    const o = dv.byteLength >= 32 && dv.getUint8(0) === ID_STATUS ? 1 : 0; // with or without report id
+    const b = i => dv.getUint8(o + i - 1), w = i => dv.getUint16(o + i - 1, true);
+    const flags = b(2), pct = b(3), cpi = w(4), want = w(6), age = b(8);
+    const alive = flags & 1, battKnown = flags & 2, charging = flags & 4, cpiKnown = flags & 8;
+
+    // battery
+    const arc = $('arc');
+    if (battKnown && !charging) {
+      $('pct').textContent = pct + '%';
+      $('pctSub').textContent = pct < 20 ? 'แบตต่ำ' : 'คงเหลือ';
+      arc.style.stroke = pct < 20 ? 'var(--bad)' : pct < 50 ? 'var(--warn)' : 'var(--accent)';
+      arc.setAttribute('stroke-dashoffset', 452.4 * (1 - pct / 100));
+    } else if (charging) {
+      $('pct').textContent = '⚡';
+      $('pctSub').textContent = 'กำลังชาร์จ';
+      arc.style.stroke = 'var(--blue)';
+      arc.setAttribute('stroke-dashoffset', 0);
+    } else {
+      $('pct').textContent = '–';
+      $('pctSub').textContent = 'ยังไม่ทราบ';
+      arc.setAttribute('stroke-dashoffset', 452.4);
+    }
+    const badge = $('battBadge');
+    if (!alive) { badge.textContent = 'ไม่ได้ยินเมาส์ (ปิด หลับ หรือไกลเกินไป)'; badge.className = 'badge gone'; }
+    else if (charging) { badge.textContent = 'เสียบสายชาร์จอยู่ (ไม่วัดระหว่างชาร์จ)'; badge.className = 'badge charging'; }
+    else { badge.textContent = 'เชื่อมต่อกับเมาส์แล้ว'; badge.className = 'badge'; }
+    $('heard').textContent = age < 255 ? `ได้ยินเมาส์ล่าสุด ${age} วินาทีที่แล้ว` : 'ยังไม่เคยได้ยินเมาส์ตั้งแต่เสียบ dongle';
+
+    // DPI
+    if (cpiKnown) {
+      mouseCpi = cpi;
+      $('dpiNow').textContent = cpi;
+    }
+    const st = $('dpiState');
+    if (want) { st.textContent = `กำลังตั้งค่า ${want}…`; st.className = 'state pending'; }
+    else if (lastSent && cpiKnown && cpi === lastSent) { st.textContent = 'เมาส์ใช้ค่านี้แล้ว ✓'; st.className = 'state ok'; lastSent = 0; }
+    else if (lastSent && cpiKnown && cpi !== lastSent && !want) { st.textContent = 'เมาส์ไม่ตอบรับค่าใหม่ ลองอีกครั้ง'; st.className = 'state pending'; lastSent = 0; }
+    else if (!cpiKnown) { st.textContent = 'รอข้อมูลจากเมาส์'; st.className = 'state'; }
+    else if (st.className === 'state') { st.textContent = 'ค่าที่เมาส์ใช้อยู่'; }
+    if (cpiKnown && !editing && document.activeElement !== numIn && !want) setUi(cpi);
+    else setUi(cur);
+  }
+
+  function attach(d) {
+    dev = d;
+    $('dot').classList.add('on');
+    $('conn').textContent = 'เชื่อมต่อแล้ว: ' + (d.productName || 'dongle');
+    $('battSec').classList.remove('disabled');
+    $('dpiSec').classList.remove('disabled');
+    $('connect').textContent = 'เชื่อมต่อใหม่';
+    clearInterval(timer);
+    poll();
+    timer = setInterval(poll, 1000);
+  }
+
+  function detach() {
+    dev = null;
+    clearInterval(timer);
+    $('dot').classList.remove('on');
+    $('conn').textContent = 'dongle ถูกถอดออก';
+    $('battSec').classList.add('disabled');
+    $('dpiSec').classList.add('disabled');
+    $('connect').textContent = 'เชื่อมต่อ dongle';
+  }
+
+  async function open(d) {
+    if (!d.opened) await d.open();
+    attach(d);
+  }
+
+  if (!('hid' in navigator)) {
+    banner('เบราว์เซอร์นี้ใช้ WebHID ไม่ได้ ให้เปิดไฟล์นี้ด้วย Chrome หรือ Edge บนคอมพิวเตอร์');
+    $('connect').disabled = true;
+    setUi(800);
+    return;
+  }
+
+  $('connect').onclick = async () => {
+    try {
+      const [d] = await navigator.hid.requestDevice({ filters: [{ usagePage: USAGE_PAGE, usage: USAGE }] });
+      if (d) await open(d);
+    } catch (e) { banner('เชื่อมต่อไม่สำเร็จ: ' + e.message); }
+  };
+
+  navigator.hid.addEventListener('disconnect', e => { if (e.device === dev) detach(); });
+  navigator.hid.addEventListener('connect', async e => {
+    if (!dev && e.device.collections.some(c => c.usagePage === USAGE_PAGE)) {
+      try { await open(e.device); } catch (_) {}
+    }
+  });
+
+  // Reconnect to a dongle allowed before, without asking again
+  navigator.hid.getDevices().then(async list => {
+    const d = list.find(x => x.collections.some(c => c.usagePage === USAGE_PAGE));
+    if (d) { try { await open(d); } catch (_) {} }
+  });
+
+  setUi(800);
+})();
+</script>
+</body>
+</html>
