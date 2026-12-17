@@ -12,6 +12,7 @@
 #include "ivymouse.dtsi"
 #include "ivymouse_hw.dtsi"
 #include "ivymouse_esb.dtsi"
+#include "ivymouse_dpi.dtsi"
 
 /* The plain kscan keeps only the 2-pin buttons (columns 2..4). */
 &kscan0 {

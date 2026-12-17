@@ -1,0 +1,8 @@
+description: |
+  IvyMouse: set the sensor CPI at run time (param1 = CPI, 50..26000 in steps
+  of 50) and keep it in flash. Invoked on the mouse by the dongle's settings
+  page through the split link.
+
+compatible: "ivymouse,behavior-dpi"
+
+include: one_param.yaml

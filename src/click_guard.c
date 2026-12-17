@@ -533,6 +533,16 @@ bool ivymouse_link_rx(uint16_t *code, int32_t *value) {
 #endif
         return true;
     }
+    if (*code == IVYMOUSE_LINK_CODE_DPI) {
+        ivymouse_click_guard_heard(true);
+#if IS_ENABLED(CONFIG_IVYMOUSE_CONFIG_IFACE)
+        ivymouse_config_mouse_dpi((uint32_t)*value);
+#endif
+#if IS_ENABLED(CONFIG_IVYMOUSE_LINK_STATS)
+        LOG_INF("mouse CPI: %d", *value);
+#endif
+        return true;
+    }
     if (*code == IVYMOUSE_LINK_CODE_BATT) {
         ivymouse_click_guard_heard(true);
 #if IS_ENABLED(CONFIG_IVYMOUSE_LINK_STATS)

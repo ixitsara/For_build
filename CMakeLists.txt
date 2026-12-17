@@ -53,3 +53,13 @@ if(CONFIG_IVYMOUSE_FLASH_COMBO)
   zephyr_library_named(ivymouse_flash_combo)
   zephyr_library_sources(src/flash_combo.c)
 endif()
+
+if(CONFIG_IVYMOUSE_DPI_CONFIG)
+  zephyr_library_named(ivymouse_dpi)
+  zephyr_library_sources(src/mouse_dpi.c)
+endif()
+
+if(CONFIG_IVYMOUSE_CONFIG_IFACE)
+  zephyr_library_named(ivymouse_config)
+  zephyr_library_sources(src/dongle_config.c)
+endif()

@@ -40,6 +40,11 @@
  * the mouse measures: value = charging << 31 | spread mV (7 bit) << 24 |
  * % << 16 | mV. charging = 1: USB power present, not measured. */
 #define IVYMOUSE_LINK_CODE_BATT 0x0e
+/* Mouse CPI in use (src/mouse_dpi.c): value = CPI */
+#define IVYMOUSE_LINK_CODE_DPI 0x0f
+
+/* Dongle settings interface (src/dongle_config.c) */
+void ivymouse_config_mouse_dpi(uint32_t cpi);
 #define IVYMOUSE_LINK_CODE_SENS1 INPUT_REL_Z
 #define IVYMOUSE_LINK_CODE_SENS2 INPUT_REL_RZ
 /* Dongle-internal (CONFIG_IVYMOUSE_DONGLE_SUM_MOTION): "summed motion is

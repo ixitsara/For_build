@@ -1,0 +1,10 @@
+/* Mouse: DPI set from the dongle's settings page (src/mouse_dpi.c).
+ * The dongle invokes this behavior by its name, "ivy_dpi". */
+/ {
+    behaviors {
+        ivy_dpi: ivy_dpi {
+            compatible = "ivymouse,behavior-dpi";
+            #binding-cells = <1>;
+        };
+    };
+};

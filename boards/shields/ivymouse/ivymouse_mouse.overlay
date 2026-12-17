@@ -2,6 +2,7 @@
 #include "ivymouse.dtsi"
 #include "ivymouse_hw.dtsi"
 #include "ivymouse_esb.dtsi"
+#include "ivymouse_dpi.dtsi"
 
 &sensor_split {
     device = <&paw3395>;

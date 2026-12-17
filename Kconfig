@@ -97,6 +97,41 @@ source "subsys/logging/Kconfig.template.log_config"
 endif # PAW3395_LL
 
 # ---------------------------------------------------------------------------
+# Settings page (WebHID): DPI and battery from the PC
+
+DT_COMPAT_IVYMOUSE_BEHAVIOR_DPI := ivymouse,behavior-dpi
+
+config IVYMOUSE_DPI_CONFIG
+	bool "Mouse: DPI can be changed from the dongle's settings page"
+	default y
+	depends on ZMK_SPLIT_ESB && !ZMK_SPLIT_ROLE_CENTRAL
+	depends on $(dt_compat_enabled,$(DT_COMPAT_IVYMOUSE_BEHAVIOR_DPI))
+	select SETTINGS
+	help
+	  Behavior "ivy_dpi" (param1 = CPI) applies the CPI to the sensor,
+	  saves it to flash and reports it back to the dongle.
+
+config IVYMOUSE_DPI_REPORT_S
+	int "Mouse: send the CPI in use to the dongle every (s)"
+	default 30
+	depends on IVYMOUSE_DPI_CONFIG
+
+config IVYMOUSE_CONFIG_IFACE
+	bool "Dongle: USB settings interface for the settings page"
+	depends on ZMK_SPLIT_ESB && ZMK_SPLIT_ROLE_CENTRAL && ZMK_USB
+	help
+	  Second USB HID interface (vendor usage page 0xFF1C) with feature
+	  reports: 1 = status (mouse battery, charging, CPI), 2 = commands
+	  (set CPI). Read and written by tools/ivymouse-settings.html with
+	  WebHID in Chrome or Edge. Mouse reports are not affected: this
+	  interface is only used while the page talks to it.
+
+config IVYMOUSE_CONFIG_STALE_S
+	int "Dongle: mouse counts as gone after no status for (s)"
+	default 75
+	depends on IVYMOUSE_CONFIG_IFACE
+
+# ---------------------------------------------------------------------------
 # Flash without the reset button
 
 config IVYMOUSE_FLASH_COMBO
