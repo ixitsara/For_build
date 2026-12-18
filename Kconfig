@@ -126,6 +126,11 @@ config IVYMOUSE_CONFIG_IFACE
 	  WebHID in Chrome or Edge. Mouse reports are not affected: this
 	  interface is only used while the page talks to it.
 
+config IVYMOUSE_CONFIG_MOUSE_SOURCE
+	int "Dongle: split source id of the mouse (its ZMK_SPLIT_ESB_PERIPHERAL_ID)"
+	default 1
+	depends on IVYMOUSE_CONFIG_IFACE
+
 config IVYMOUSE_CONFIG_STALE_S
 	int "Dongle: mouse counts as gone after no status for (s)"
 	default 75

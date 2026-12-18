@@ -82,6 +82,10 @@ static atomic_t wanted_cpi;     /* 0 = nothing being set */
 static atomic_t heard_ms;
 static atomic_t heard_any;
 static int tries;
+/* Split source id of the mouse: its CONFIG_ZMK_SPLIT_ESB_PERIPHERAL_ID (1).
+ * The ESB peripheral ignores commands for any other id. Learnt from the
+ * mouse's battery events, in case it is ever changed. */
+static atomic_t mouse_source = ATOMIC_INIT(CONFIG_IVYMOUSE_CONFIG_MOUSE_SOURCE);
 
 static uint8_t status_buf[REPORT_LEN];
 
@@ -116,7 +120,8 @@ static void send_work_cb(struct k_work *work) {
         .position = 0,
         .timestamp = k_uptime_get(),
     };
-    int err = zmk_split_central_invoke_behavior(0, &binding, event, true);
+    int err = zmk_split_central_invoke_behavior((uint8_t)atomic_get(&mouse_source), &binding,
+                                                event, true);
     LOG_INF("CPI %u -> mouse (try %d, err %d)", want, tries, err);
     k_work_reschedule(&send_work, K_SECONDS(1));
 }
@@ -135,6 +140,7 @@ static int on_battery(const zmk_event_t *eh) {
         as_zmk_peripheral_battery_state_changed(eh);
     if (ev) {
         atomic_set(&batt_level, ev->state_of_charge);
+        atomic_set(&mouse_source, ev->source);
         heard();
     }
     return ZMK_EV_EVENT_BUBBLE;
