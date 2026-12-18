@@ -147,16 +147,51 @@ static void send_level(uint8_t level) {
 }
 
 /* Current state for the dongle: charging, level, or nothing known yet. */
+#if IS_ENABLED(CONFIG_IVYMOUSE_BATT_ON_REQUEST)
+/* Gaming: report only while the settings page asks (the dongle sends a
+ * request every few seconds while the page is open). After a request,
+ * changes (charging, a new measurement) are sent for a while too. */
+static atomic_t asked_ms;
+static atomic_t asked_any;
+#define ASKED_WINDOW_MS 15000
+
+static bool page_open(void) {
+    return atomic_get(&asked_any) &&
+           k_uptime_get_32() - (uint32_t)atomic_get(&asked_ms) < ASKED_WINDOW_MS;
+}
+#endif
+
 static void report_now(void) {
+#if IS_ENABLED(CONFIG_IVYMOUSE_BATT_ON_REQUEST)
+    if (!page_open()) {
+        return;
+    }
+#endif
     if (usb_power()) {
         send_level(CHARGING_LEVEL);
     } else if (last_pct >= 0) {
         send_level((uint8_t)last_pct);
     }
+#if !IS_ENABLED(CONFIG_IVYMOUSE_BATT_ON_REQUEST)
     k_work_reschedule_for_queue(&batt_q, &keep_work, K_SECONDS(CONFIG_IVYMOUSE_BATT_REPORT_S));
+#endif
 }
 
 static void keep_work_cb(struct k_work *work) { report_now(); }
+
+/* The settings page asked (via the dongle and src/mouse_dpi.c) */
+static void request_work_cb(struct k_work *work) {
+#if IS_ENABLED(CONFIG_IVYMOUSE_BATT_ON_REQUEST)
+    atomic_set(&asked_ms, (atomic_val_t)k_uptime_get_32());
+    atomic_set(&asked_any, 1);
+#endif
+    report_now();
+}
+static K_WORK_DEFINE(request_work, request_work_cb);
+
+void ivymouse_batt_report_request(void) {
+    k_work_submit_to_queue(&batt_q, &request_work);
+}
 
 /* USB power plugged in / pulled out: look once a second (one register read
  * in a timer interrupt, ~1 us) and on a change run the measurement step at

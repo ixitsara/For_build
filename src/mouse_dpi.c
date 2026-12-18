@@ -6,8 +6,10 @@
  * lock, so it never collides with a motion read), saves it to flash a
  * moment later (one write per change, not per slider step), and reports
  * the CPI now in use back to the dongle:
- *   - right after a change, and once after power-on
- *   - again every CONFIG_IVYMOUSE_DPI_REPORT_S (one small packet)
+ *   - right after a change
+ *   - when the settings page asks (param1 = 0: CPI and battery)
+ *   - without CONFIG_IVYMOUSE_BATT_ON_REQUEST also once after power-on
+ *     and every CONFIG_IVYMOUSE_DPI_REPORT_S (one small packet)
  * A saved CPI is applied at power-on; without one the devicetree cpi stays.
  *
  * SPDX-License-Identifier: MIT
@@ -36,6 +38,9 @@ LOG_MODULE_REGISTER(ivymouse_dpi, CONFIG_ZMK_LOG_LEVEL);
 #define PAW3395_ATTR_CPI 0 /* paw3395_ll.c PAW3395_LL_ATTR_CPI */
 
 int zmk_split_esb_peripheral_send_input(uint16_t code, int32_t value);
+#if IS_ENABLED(CONFIG_IVYMOUSE_BATT_NOTIFY)
+void ivymouse_batt_report_request(void);
+#endif
 
 static const struct device *const sensor = DEVICE_DT_GET(SENSOR_NODE);
 
@@ -101,6 +106,14 @@ static void keep_work_cb(struct k_work *work) {
 static int on_dpi_pressed(struct zmk_behavior_binding *binding,
                           struct zmk_behavior_binding_event event) {
     uint32_t cpi = binding->param1;
+    if (cpi == 0) {
+        /* status request from the settings page: CPI and battery */
+        report_now();
+#if IS_ENABLED(CONFIG_IVYMOUSE_BATT_NOTIFY)
+        ivymouse_batt_report_request();
+#endif
+        return ZMK_BEHAVIOR_OPAQUE;
+    }
     if (cpi < CPI_MIN || cpi > CPI_MAX) {
         LOG_WRN("CPI %u out of range", cpi);
         report_now();
@@ -153,8 +166,12 @@ static int dpi_init(void) {
         cpi_wanted = cpi_saved;
         k_work_reschedule(&apply_work, K_SECONDS(1));
     }
-    /* first report once the radio link is up */
+#if !IS_ENABLED(CONFIG_IVYMOUSE_BATT_ON_REQUEST)
+    /* first report once the radio link is up, then every
+     * CONFIG_IVYMOUSE_DPI_REPORT_S. Gaming builds report only when the
+     * settings page asks. */
     k_work_reschedule(&keep_work, K_SECONDS(3));
+#endif
     return 0;
 }
 

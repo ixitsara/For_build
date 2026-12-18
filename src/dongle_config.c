@@ -20,6 +20,11 @@
  * and is repeated once a second until the mouse reports that CPI (at most
  * 10 times).
  *
+ * The mouse is only asked for its status (ivy_dpi with param1 = 0) while
+ * the page is open, i.e. while it keeps reading report 1: once when it
+ * starts and then every CONFIG_IVYMOUSE_CONFIG_ASK_S. With the page closed
+ * the dongle sends nothing to the mouse.
+ *
  * SPDX-License-Identifier: MIT
  */
 
@@ -89,12 +94,19 @@ static atomic_t mouse_source = ATOMIC_INIT(CONFIG_IVYMOUSE_CONFIG_MOUSE_SOURCE);
 
 static uint8_t status_buf[REPORT_LEN];
 
+/* page reads report 1 about once a second; 3 s without a read = closed */
+#define PAGE_OPEN_MS 3000
+static atomic_t page_read_ms;
+static atomic_t page_open;
+
 static void heard(void) {
     atomic_set(&heard_ms, (atomic_val_t)k_uptime_get_32());
     atomic_set(&heard_any, 1);
 }
 
 /* ---- sending the CPI to the mouse ---- */
+
+static int invoke_dpi(uint32_t param);
 
 static void send_work_cb(struct k_work *work);
 static K_WORK_DELAYABLE_DEFINE(send_work, send_work_cb);
@@ -112,18 +124,37 @@ static void send_work_cb(struct k_work *work) {
         return;
     }
     tries++;
+    int err = invoke_dpi(want);
+    LOG_INF("CPI %u -> mouse (try %d, err %d)", want, tries, err);
+    k_work_reschedule(&send_work, K_SECONDS(1));
+}
+
+static int invoke_dpi(uint32_t param) {
     struct zmk_behavior_binding binding = {
         .behavior_dev = "ivy_dpi",
-        .param1 = want,
+        .param1 = param,
     };
     struct zmk_behavior_binding_event event = {
         .position = 0,
         .timestamp = k_uptime_get(),
     };
-    int err = zmk_split_central_invoke_behavior((uint8_t)atomic_get(&mouse_source), &binding,
-                                                event, true);
-    LOG_INF("CPI %u -> mouse (try %d, err %d)", want, tries, err);
-    k_work_reschedule(&send_work, K_SECONDS(1));
+    return zmk_split_central_invoke_behavior((uint8_t)atomic_get(&mouse_source), &binding, event,
+                                             true);
+}
+
+/* While the page is open: ask the mouse for CPI and battery */
+static void ask_work_cb(struct k_work *work);
+static K_WORK_DELAYABLE_DEFINE(ask_work, ask_work_cb);
+
+static void ask_work_cb(struct k_work *work) {
+    if (k_uptime_get_32() - (uint32_t)atomic_get(&page_read_ms) > PAGE_OPEN_MS) {
+        atomic_set(&page_open, 0); /* page closed: stop asking */
+        return;
+    }
+    if (atomic_get(&wanted_cpi) == 0) { /* a set-CPI in flight confirms anyway */
+        invoke_dpi(0);
+    }
+    k_work_reschedule(&ask_work, K_SECONDS(CONFIG_IVYMOUSE_CONFIG_ASK_S));
 }
 
 void ivymouse_config_mouse_dpi(uint32_t cpi) {
@@ -191,6 +222,10 @@ static int get_report_cb(const struct device *dev, struct usb_setup_packet *setu
     uint8_t type = setup->wValue >> 8, id = setup->wValue & 0xFF;
     if (type != REPORT_TYPE_FEATURE || id != ID_STATUS) {
         return -ENOTSUP;
+    }
+    atomic_set(&page_read_ms, (atomic_val_t)k_uptime_get_32());
+    if (atomic_cas(&page_open, 0, 1)) {
+        k_work_reschedule(&ask_work, K_NO_WAIT); /* page just opened */
     }
     fill_status();
     *data = status_buf;

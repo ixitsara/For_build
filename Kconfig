@@ -111,6 +111,16 @@ config IVYMOUSE_DPI_CONFIG
 	  Behavior "ivy_dpi" (param1 = CPI) applies the CPI to the sensor,
 	  saves it to flash and reports it back to the dongle.
 
+config IVYMOUSE_BATT_ON_REQUEST
+	bool "Mouse: send battery and CPI only while the settings page is open"
+	depends on !ZMK_SPLIT_ROLE_CENTRAL
+	help
+	  Gaming builds: no periodic battery/CPI packets at all. The dongle
+	  asks every few seconds while the settings page is open; for 15 s
+	  after each ask, changes (charging, new measurement) are sent too.
+	  The battery is still measured (no radio), so the page shows it at
+	  once. A dongle battery LED then only shows while the page is open.
+
 config IVYMOUSE_DPI_REPORT_S
 	int "Mouse: send the CPI in use to the dongle every (s)"
 	default 30
@@ -129,6 +139,11 @@ config IVYMOUSE_CONFIG_IFACE
 config IVYMOUSE_CONFIG_MOUSE_SOURCE
 	int "Dongle: split source id of the mouse (its ZMK_SPLIT_ESB_PERIPHERAL_ID)"
 	default 1
+	depends on IVYMOUSE_CONFIG_IFACE
+
+config IVYMOUSE_CONFIG_ASK_S
+	int "Dongle: while the settings page is open, ask the mouse for status every (s)"
+	default 5
 	depends on IVYMOUSE_CONFIG_IFACE
 
 config IVYMOUSE_CONFIG_STALE_S
