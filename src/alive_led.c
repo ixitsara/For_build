@@ -6,6 +6,10 @@
  *   mouse is running. Colour shows the battery: green >= 50 %, yellow
  *   20-49 %, red < 20 % (green when the battery is not measured).
  *
+ * With CONFIG_IVYMOUSE_ALIVE_LED_BLUE_PWM: blue only, dimmed to
+ * CONFIG_IVYMOUSE_ALIVE_LED_BRIGHTNESS % by the PWM hardware (node
+ * ivy_led_blue). The PWM is stopped between blinks.
+ *
  * Runs from the system work queue a few times a second at most; it does not
  * touch the sensor, buttons or radio. Average current ~5 uA.
  *
@@ -15,11 +19,24 @@
 #include <zephyr/kernel.h>
 #include <zephyr/device.h>
 #include <zephyr/drivers/gpio.h>
+#include <zephyr/drivers/pwm.h>
 #include <zephyr/init.h>
 #include <zephyr/logging/log.h>
 
 LOG_MODULE_REGISTER(ivymouse_alive_led, CONFIG_ZMK_LOG_LEVEL);
 
+#if IS_ENABLED(CONFIG_IVYMOUSE_ALIVE_LED_BLUE_PWM)
+static const struct pwm_dt_spec led_pwm = PWM_DT_SPEC_GET(DT_NODELABEL(ivy_led_blue));
+#define PWM_PERIOD_NS PWM_USEC(500)
+#define PWM_ON_NS (PWM_PERIOD_NS / 100 * CONFIG_IVYMOUSE_ALIVE_LED_BRIGHTNESS)
+
+static void blue(bool on) {
+    /* pulse 0 = constant off: the nRF PWM driver stops the peripheral */
+    pwm_set(led_pwm.dev, led_pwm.channel, PWM_PERIOD_NS, on ? PWM_ON_NS : 0, led_pwm.flags);
+}
+static void colour_on(void) { blue(true); }
+static void off_cb(struct k_work *work) { blue(false); }
+#else
 static const struct gpio_dt_spec led_red = GPIO_DT_SPEC_GET(DT_ALIAS(led0), gpios);
 static const struct gpio_dt_spec led_green = GPIO_DT_SPEC_GET(DT_ALIAS(led1), gpios);
 static const struct gpio_dt_spec led_blue = GPIO_DT_SPEC_GET(DT_ALIAS(led2), gpios);
@@ -53,6 +70,7 @@ static void colour_on(void) {
 }
 
 static void off_cb(struct k_work *work) { leds(false, false, false); }
+#endif /* CONFIG_IVYMOUSE_ALIVE_LED_BLUE_PWM */
 static K_WORK_DELAYABLE_DEFINE(off_work, off_cb);
 
 static void blink_cb(struct k_work *work) {
@@ -64,6 +82,13 @@ static void blink_cb(struct k_work *work) {
 static K_WORK_DELAYABLE_DEFINE(blink_work, blink_cb);
 
 static int alive_led_init(void) {
+#if IS_ENABLED(CONFIG_IVYMOUSE_ALIVE_LED_BLUE_PWM)
+    if (!pwm_is_ready_dt(&led_pwm)) {
+        LOG_ERR("blue PWM LED not ready");
+        return -ENODEV;
+    }
+    blue(false);
+#else
     const struct gpio_dt_spec *all[] = {&led_red, &led_green, &led_blue};
 
     for (size_t i = 0; i < ARRAY_SIZE(all); i++) {
@@ -73,6 +98,7 @@ static int alive_led_init(void) {
         }
         gpio_pin_configure_dt(all[i], GPIO_OUTPUT_INACTIVE);
     }
+#endif
 
     /* Power-on flash, then the periodic blink */
     colour_on();

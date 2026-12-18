@@ -7,3 +7,38 @@
 &paw3395 {
     cpi = <350>;
 };
+
+/* "Mouse is on" blink: board RGB LED, blue part (P0.06, active low), dimmed
+ * by hardware PWM on pwm1 (src/alive_led.c, CONFIG_IVYMOUSE_ALIVE_LED_BLUE_PWM). */
+#include <dt-bindings/pwm/pwm.h>
+
+&pinctrl {
+    ivy_pwm1_default: ivy_pwm1_default {
+        group1 {
+            psels = <NRF_PSEL(PWM_OUT0, 0, 6)>;
+            nordic,invert;
+        };
+    };
+    ivy_pwm1_sleep: ivy_pwm1_sleep {
+        group1 {
+            psels = <NRF_PSEL(PWM_OUT0, 0, 6)>;
+            low-power-enable;
+        };
+    };
+};
+
+&pwm1 {
+    status = "okay";
+    pinctrl-0 = <&ivy_pwm1_default>;
+    pinctrl-1 = <&ivy_pwm1_sleep>;
+    pinctrl-names = "default", "sleep";
+};
+
+/ {
+    ivy_pwm_leds {
+        compatible = "pwm-leds";
+        ivy_led_blue: ivy_led_blue {
+            pwms = <&pwm1 0 PWM_USEC(500) PWM_POLARITY_INVERTED>;
+        };
+    };
+};

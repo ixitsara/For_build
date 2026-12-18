@@ -288,6 +288,20 @@ config IVYMOUSE_ALIVE_LED_BOOT_MS
 	int "Flash length at power-on (ms)"
 	default 600
 
+config IVYMOUSE_ALIVE_LED_BLUE_PWM
+	bool "Blink blue only, dimmed with hardware PWM (node ivy_led_blue)"
+	depends on $(dt_nodelabel_enabled,ivy_led_blue)
+	select PWM
+	help
+	  "Mouse is on" sign: blue, no battery colours. Dimming is done by the
+	  chip's PWM hardware (no CPU time); PWM runs only during a blink.
+
+config IVYMOUSE_ALIVE_LED_BRIGHTNESS
+	int "Blue blink brightness (%)"
+	range 1 100
+	default 3
+	depends on IVYMOUSE_ALIVE_LED_BLUE_PWM
+
 endif
 
 config IVYMOUSE_KSCAN_SPDT

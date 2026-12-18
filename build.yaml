@@ -2,16 +2,17 @@
 # Mouse and dongle must come from the same build.
 # Other shields stay in boards/shields/ivymouse; add them back here to build them.
 include:
-  # GAMING mouse: sensor reads locked to the PC's USB frames, no debug, board LED off
+  # GAMING mouse: sensor reads locked to the PC's USB frames, no debug,
+  # short blue blink (3 %) every 5 s = mouse is on
   - board: xiao_ble//zmk
     shield: ivymouse_mouse_nonc_fast_gaming
     artifact-name: mouse_gaming
 
   # GAMING mouse without battery measurement (for click-latency tests):
-  # no ADC sampling, no battery reports. Pair with dongle_pca_gaming (no LED).
+  # no ADC sampling, no battery reports, no LED. Pair with dongle_pca_gaming (no LED).
   - board: xiao_ble//zmk
     shield: ivymouse_mouse_nonc_fast_gaming
-    cmake-args: -DCONFIG_IVYMOUSE_BATT_NOTIFY=n
+    cmake-args: -DCONFIG_IVYMOUSE_BATT_NOTIFY=n -DCONFIG_IVYMOUSE_ALIVE_LED=n
     artifact-name: mouse_gaming_nobatt
 
   # GAMING mouse, same + battery blink on the board LED (green/yellow/red)
